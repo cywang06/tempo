@@ -45,3 +45,7 @@ records.previous.json
 *.pem
 *.mobileprovision
 *.provisionprofile
+
+# Tempo backup exports
+Tempo-backup.json
+*-backup.json
