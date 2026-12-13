@@ -1,36 +1,51 @@
 # Tempo
 
-Tempo is a native macOS app for planning your day, making room for focus, and seeing where your time went.
+Tempo is a native macOS app for planning your day, making room for focus, and seeing where your time went. This repository is an MIT-licensed showcase and source release.
 
-- **Today** brings your schedule and Focus timer together. Pause and resume a session or run a standalone timer.
-- **Calendar** shows your schedule in day, week, and month views. Bring selected Apple Calendar events in as local copies.
-- **Todo** connects priorities to time. Arrange tasks in the **Priority Landscape**, estimate effort, and schedule work.
-- **Time** compares **Planned** effort, **Scheduled** timed blocks, and **Actual** saved active time. All-day events contribute no scheduled duration. Paused time stays out of Actual.
-- **Tempo Hub** shows NOW, TODO, and TIME on the desktop. An unassigned Hub shows its initial view and explains how to choose a slot.
+- **Today** brings your schedule and the in-app Focus timer together.
+- **Calendar** shows day, week, and month views and can import selected Apple Calendar events as local copies.
+- **Todo** connects priorities to time. Place tasks in the **Priority Landscape**, estimate effort, and schedule work.
+- **Time** compares **Planned** Todo effort, **Scheduled** timed blocks, and **Actual** saved active time. Pauses stay out of Actual.
+- **Tempo Hub** brings NOW, TODO, and TIME to the macOS desktop.
 
-![Tempo Time view on an isolated first launch, with no recorded or scheduled time](docs/images/first-launch-time.png)
+## Screenshots
 
-## Availability
+![Tempo Today with a synthetic schedule and an idle Focus timer](docs/images/today-synthetic.png)
 
-**v0.8.3-beta.2 is a source preview.** A downloadable installer requires Developer ID signing, notarization, and a clean installation check. Follow [GitHub Releases](https://github.com/cywang06/tempo/releases) for availability and see the [release notes](RELEASE_NOTES.md).
+*Today in a development build with a synthetic schedule.* [See Time on an isolated, empty first launch](docs/images/first-launch-time.png).
 
-## Build and first launch
+## Build and run from source
 
-The app targets macOS 14.0 and builds for Apple silicon and Intel. The release uses a recent Xcode that supports the macOS 26 SDK. Install Xcode and Python 3, then run:
+The app and widget extension target **macOS 14.0 or later**. The development Mac ran **macOS 26.6.2 with Xcode 27.2 (27B52)**. [CI](https://github.com/cywang06/tempo/actions/workflows/ci.yml) builds with **Xcode 26.4.1 on macOS 26**. The Xcode project supports Apple silicon and Intel.
+
+1. Clone the repo and open `Tempo.xcodeproj` in one of those Xcode versions.
+2. Select the shared **Tempo** scheme and **My Mac**, then choose **Product → Run**. The default project builds the app with a local ad hoc signature.
+3. To build and exercise the widgets, configure your own **Apple Development** identity in Xcode. Use the same signing team and team-prefixed App Group for the app and its embedded extension. [Apple's App Group documentation](https://developer.apple.com/documentation/xcode/accessing-app-group-containers)
+
+The widget build script applies matching entitlements to both targets. With Python 3 and Xcode available, supply your team's ID and the local signing identity shown by `security find-identity -v -p codesigning`:
 
 ```sh
-./build.sh --test
-open build.noindex/Tempo.app
+export TEMPO_WIDGET_TEAM="<your-team-id>"
+export TEMPO_WIDGET_SIGN_IDENTITY="<your-local-signing-identity>"
+./Scripts/build-widgets.sh --release
 ```
 
-This builds the standalone app for your Mac. To build the host and its WidgetKit extension, open `Tempo.xcodeproj`, choose **Tempo → My Mac**, and configure signing as described in the [release guide](docs/RELEASE.md). On first launch, create a Todo, open Calendar to schedule a block, or start a standalone Focus session in Today.
+Extract the ZIP produced locally under `outputs/` and open its `Tempo.app` in Finder to publish the first widget snapshot. For the standalone build and automated tests, run `./build.sh --test`.
 
 ## Set up Tempo Hub
 
-After launching a signed host with a matching App Group, right-click the desktop and use **Edit Widgets → Tempo → Tempo Hub**. Medium and Large are available. Choose a different **Widget slot** in **Edit Widget** for each copy to switch tabs independently. On macOS 26 or later, a compatible signed build supports inline Todo completion and reopening. **TIME opens the Focus timer in Tempo.** Widget refresh timing is controlled by macOS. App Group behavior on a separately signed external installation still needs validation.
+Right-click the desktop and choose **Edit Widgets → Tempo → Tempo Hub**. Medium and Large sizes are available. Each copy shows its initial view on placement. To switch tabs independently, assign a different **Widget slot** to each copy in **Edit Widget**. Inline Todo completion and reopening require **macOS 26.0 or later** and a working App Group.
 
-## Your data
+## Known limitations
 
-Tempo keeps records locally in Application Support. Backup and restore are available from the **Backup** menu. Apple Calendar import requests permission and copies selected events into Tempo. See [Data and privacy](docs/PRIVACY.md) for the storage and backup details.
+- The project publishes source code. A signed installer or app binary is unavailable on GitHub.
+- Inline widget Focus controls are disabled. Use **Open Focus Timer** in the TIME view to control the session in Tempo.
+- Desktop widget behavior was verified only on the developer's Mac. Cross-Mac signing, App Group access, and widget behavior remain unverified. macOS controls widget refresh timing.
 
-See the [changelog](CHANGELOG.md) for release history. For bugs, use [GitHub Issues](https://github.com/cywang06/tempo/issues) and include your macOS version, Tempo build, and the steps to reproduce. Use synthetic examples for logs or screenshots.
+## Privacy and local data
+
+Tempo saves records in `~/Library/Application Support/Tempo`. The signed widget reads a limited snapshot in the App Group shared by the app and extension. Apple Calendar import requests permission and copies only the events you select into Tempo. Use the **Backup** menu to export or restore your records. [Data and privacy](docs/PRIVACY.md)
+
+## License and support
+
+Tempo is released under the [MIT License](LICENSE), copyright © 2026 cywang06. See the [changelog](CHANGELOG.md) for source release history. Report bugs in [GitHub Issues](https://github.com/cywang06/tempo/issues) with your macOS and Xcode versions and synthetic examples.

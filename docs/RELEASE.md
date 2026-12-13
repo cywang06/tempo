@@ -9,7 +9,9 @@
 
 GitHub CI uses macOS 26 with Xcode 26.4.1. It runs the state suite and compiles the universal host and embedded extension with the release action setting.
 
-## Distribution gate
+## Distribution pipeline (dormant)
+
+Tempo is published as a showcase and source release. The project keeps its draft packaging workflow for reference.
 
 A public download requires an authorized Developer ID Application certificate, an Apple notary submission, a stapled ticket, and successful Gatekeeper and clean-install verification. App Groups configured as team-prefixed identifiers must match the signing team. Validate the host and extension on a fresh Mac before publishing a draft.
 
@@ -25,4 +27,4 @@ The manual distribution workflow requires a protected `macos-distribution` envir
 
 Dispatch the workflow on `main` for an existing version tag and matching draft release. The packaging helper comes from the authorized main branch and builds the exact tagged application source. It validates the version, builds, signs, notarizes, staples, checks the staged package, and uploads to the draft. Before publishing, verify the download and SHA-256 from an independent Mac, including startup, existing data, widgets, App Group sharing, and permissions. Retain the previous app and a data backup for rollback.
 
-**Open owner decision:** choose a source license before representing the source as open source.
+The source is available under the [MIT License](../LICENSE).
