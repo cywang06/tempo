@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "${TEMPO_SOURCE_ROOT:-$(dirname "$0")/..}"
 
 tag="${1:?Pass an existing release tag}"
 output="${2:?Pass an absolute artifact directory}"
@@ -51,7 +51,8 @@ for role in Extension Host; do
   [[ "$role" == Extension ]] && bundle="$widget"
   codesign --force --sign "$identity" --keychain "$keychain" --options runtime --timestamp \
     --entitlements "$work/$role.entitlements" "$bundle"
-  signed=$(codesign -dvv --entitlements "$work/signed.plist" "$bundle" 2>&1)
+  codesign -d --entitlements :- "$bundle" > "$work/signed.plist" 2>/dev/null
+  signed=$(codesign -dvv "$bundle" 2>&1)
   grep -Fxq "TeamIdentifier=$APPLE_TEAM_ID" <<< "$signed"
   grep -Fq 'Authority=Developer ID Application:' <<< "$signed"
   test "$("$plist" -c 'Print :com.apple.security.application-groups:0' "$work/signed.plist")" = "$group"

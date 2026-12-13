@@ -32,6 +32,7 @@ jobs:
           commit=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
           git merge-base --is-ancestor "$commit" HEAD
           test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true
+          cp Scripts/package-distribution.sh "$RUNNER_TEMP/tempo-package-distribution.sh"
           git checkout --detach "$commit"
       - run: ./build.sh --test
       - name: Sign, notarize and validate the package
@@ -41,7 +42,8 @@ jobs:
           DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
           NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
           NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
-        run: Scripts/package-distribution.sh "$RELEASE_TAG" "$RUNNER_TEMP/tempo-distribution-assets"
+          TEMPO_SOURCE_ROOT: ${{ github.workspace }}
+        run: bash "$RUNNER_TEMP/tempo-package-distribution.sh" "$RELEASE_TAG" "$RUNNER_TEMP/tempo-distribution-assets"
       - name: Attach verified files to the draft
         env:
           GH_TOKEN: ${{ github.token }}

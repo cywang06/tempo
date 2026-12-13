@@ -23,6 +23,6 @@ The manual distribution workflow requires a protected `macos-distribution` envir
 | Environment secret | `NOTARY_APPLE_ID` |
 | Environment secret | `NOTARY_APP_PASSWORD` |
 
-Dispatch the workflow on `main` for an existing version tag and matching draft release. It validates the version, builds, signs, notarizes, staples, checks the staged package, and uploads to the draft. Before publishing, verify the download and SHA-256 from an independent Mac, including startup, existing data, widgets, App Group sharing, and permissions. Retain the previous app and a data backup for rollback.
+Dispatch the workflow on `main` for an existing version tag and matching draft release. The packaging helper comes from the authorized main branch and builds the exact tagged application source. It validates the version, builds, signs, notarizes, staples, checks the staged package, and uploads to the draft. Before publishing, verify the download and SHA-256 from an independent Mac, including startup, existing data, widgets, App Group sharing, and permissions. Retain the previous app and a data backup for rollback.
 
 **Open owner decision:** choose a source license before representing the source as open source.
