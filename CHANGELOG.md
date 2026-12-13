@@ -1,6 +1,8 @@
 # Changelog
 
-## v0.8.3-beta.1
+## v0.8.3-beta.2
+
+- Stores with all-day events remain readable after a time-zone change. New all-day edits still use local day boundaries.
 
 - Hubs display the configured initial view before slot setup. Existing slots keep independent tab selections.
 - Signed builds include inline Todo completion, reopening, and save retry on macOS 26 and later.

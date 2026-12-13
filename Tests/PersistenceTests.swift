@@ -2,6 +2,7 @@ import Foundation
 
 @MainActor enum PersistenceTests {
     static func run() {
+        allDayRecordsFromDifferentTimeZones()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let store = TodoStore.persistent(directory: root)
@@ -56,5 +57,28 @@ import Foundation
         fixture.edit("essay") { $0.notes = "QA only" }
         assert(TodoStore.persistent(directory: root).item("essay") == nil)
         print("PASS: persistent Todo/Calendar reload, stable IDs, ordered edits, cascade deletion, corruption/schema rejection, failure retry and fixture isolation")
+    }
+
+    private static func allDayRecordsFromDifferentTimeZones() {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = TodoStore.persistent(directory: root)
+        let blocks = ["America/Los_Angeles", "Asia/Tokyo"].map { zone in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: zone)!
+            let start = calendar.date(from: DateComponents(year: 2026, month: 11, day: 1))!
+            let end = calendar.date(byAdding: .day, value: 1, to: start)!
+            let block = TimeBlock(id: zone, title: "All-day fixture", category: .personal,
+                                  start: start, end: end, allDay: true)
+            assert(store.saveBlock(block, calendar: calendar))
+            var invalidDraft = block
+            invalidDraft.start.addTimeInterval(3600)
+            assert(!store.saveBlock(invalidDraft, calendar: calendar))
+            return block
+        }
+        let restored = TodoStore.persistent(directory: root)
+        assert(!store.hasUnsavedChanges && !restored.loadFailed && restored.blocks == blocks)
+        assert(restored.blocks.allSatisfy { $0.isAllDay && $0.duration == 0 })
+        print("PASS: all-day blocks persist across time zones and invalid local edits are rejected")
     }
 }

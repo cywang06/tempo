@@ -12,7 +12,7 @@ Tempo is a native macOS app for planning your day, making room for focus, and se
 
 ## Availability
 
-**v0.8.3-beta.1 is a source preview.** A downloadable installer requires Developer ID signing, notarization, and a clean installation check. Follow [GitHub Releases](https://github.com/cywang06/tempo/releases) for availability and see the [release notes](RELEASE_NOTES.md).
+**v0.8.3-beta.2 is a source preview.** A downloadable installer requires Developer ID signing, notarization, and a clean installation check. Follow [GitHub Releases](https://github.com/cywang06/tempo/releases) for availability and see the [release notes](RELEASE_NOTES.md).
 
 ## Build and first launch
 

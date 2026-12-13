@@ -43,8 +43,14 @@ struct TimeBlock: Identifiable, Equatable, Codable {
     func scheduled(in interval: DateInterval) -> TimeInterval {
         isAllDay ? 0 : max(0, min(end, interval.end).timeIntervalSince(max(start, interval.start)))
     }
+    // Persisted boundaries are absolute instants. A local midnight in the calendar
+    // that created an all-day block may be another time of day after travel.
+    var hasValidTitleAndInterval: Bool {
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        start.timeIntervalSinceReferenceDate.isFinite && end.timeIntervalSinceReferenceDate.isFinite && end > start
+    }
     func isValid(calendar: Calendar) -> Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && start.timeIntervalSinceReferenceDate.isFinite && end.timeIntervalSinceReferenceDate.isFinite && end > start &&
+        hasValidTitleAndInterval &&
         (!isAllDay || (start == calendar.startOfDay(for: start) && end == calendar.startOfDay(for: end)))
     }
 }

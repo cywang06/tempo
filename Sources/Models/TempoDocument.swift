@@ -31,7 +31,7 @@ struct TempoDocument: Codable, Equatable {
               Set(blocks.map(\.id)).count == blocks.count,
               Set(entries.map(\.id)).count == entries.count,
               todos.allSatisfy({ !$0.id.isEmpty && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ($0.plannedMinutes.map { $0.isFinite && $0 >= 0 } ?? true) && $0.urgency.isFinite && $0.importance.isFinite }),
-              blocks.allSatisfy({ !$0.id.isEmpty && $0.isValid(calendar: .current) && ($0.todoID.map { id in todos.contains { $0.id == id } } ?? true) }),
+              blocks.allSatisfy({ !$0.id.isEmpty && $0.hasValidTitleAndInterval && ($0.todoID.map { id in todos.contains { $0.id == id } } ?? true) }),
               entries.allSatisfy({ !$0.id.isEmpty && $0.start.timeIntervalSinceReferenceDate.isFinite && $0.end.timeIntervalSinceReferenceDate.isFinite && $0.end > $0.start })
         else { throw StorageError.invalidRecords }
         let sessions = entries.compactMap(\.sessionID)
