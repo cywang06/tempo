@@ -1,29 +1,36 @@
-# Tempo v0.8.2
+# Tempo
 
-Tempo is a native macOS SwiftUI app for planning your schedule, timing Focus sessions, and reviewing how you spend your time.
+Tempo is a native macOS app for planning your day, making room for focus, and seeing where your time went.
 
-- **Today** shows the live schedule and Focus timer.
-- **Calendar** lets you schedule blocks and optionally import selected events from Apple Calendar.
-- **Todo** connects priorities and planned durations to scheduled blocks.
-- **Time** compares planned, scheduled, and actual time across dates and categories.
+- **Today** brings your schedule and Focus timer together. Pause and resume a session or run a standalone timer.
+- **Calendar** shows your schedule in day, week, and month views. Bring selected Apple Calendar events in as local copies.
+- **Todo** connects priorities to time. Arrange tasks in the **Priority Landscape**, estimate effort, and schedule work.
+- **Time** compares **Planned** effort, **Scheduled** timed blocks, and **Actual** saved active time. All-day events contribute no scheduled duration. Paused time stays out of Actual.
+- **Tempo Hub** shows NOW, TODO, and TIME on the desktop. An unassigned Hub shows its initial view and explains how to choose a slot.
 
-## Build and test
+![Tempo Time view on an isolated first launch, with no recorded or scheduled time](docs/images/first-launch-time.png)
 
-Tempo targets macOS 14 or later. Install Apple's command-line developer tools and Python 3, then run:
+## Availability
+
+**v0.8.3-beta.1 is a source preview.** A downloadable installer requires Developer ID signing, notarization, and a clean installation check. Follow [GitHub Releases](https://github.com/cywang06/tempo/releases) for availability and see the [release notes](RELEASE_NOTES.md).
+
+## Build and first launch
+
+The app targets macOS 14.0 and builds for Apple silicon and Intel. The release uses a recent Xcode that supports the macOS 26 SDK. Install Xcode and Python 3, then run:
 
 ```sh
 ./build.sh --test
+open build.noindex/Tempo.app
 ```
 
-This builds the standalone app and runs the state test suite. To try the app, open `build.noindex/Tempo.app`.
+This builds the standalone app for your Mac. To build the host and its WidgetKit extension, open `Tempo.xcodeproj`, choose **Tempo → My Mac**, and configure signing as described in the [release guide](docs/RELEASE.md). On first launch, create a Todo, open Calendar to schedule a block, or start a standalone Focus session in Today.
 
-Use the shared **Tempo** scheme in `Tempo.xcodeproj` to build the app and WidgetKit extension with Xcode. Live desktop widgets require the host and extension to be signed with access to the same App Group. `Scripts/build-widgets.sh --release` takes signing settings from your local environment. The production widgets show NOW, TODO, and TIME. Todo editing and Focus controls open Tempo.
+## Set up Tempo Hub
 
-## Data and source
+After launching a signed host with a matching App Group, right-click the desktop and use **Edit Widgets → Tempo → Tempo Hub**. Medium and Large are available. Choose a different **Widget slot** in **Edit Widget** for each copy to switch tabs independently. On macOS 26 or later, a compatible signed build supports inline Todo completion and reopening. **TIME opens the Focus timer in Tempo.** Widget refresh timing is controlled by macOS. App Group behavior on a separately signed external installation still needs validation.
 
-Tempo stores its records locally in `~/Library/Application Support/Tempo`. Use the File menu to export or restore a backup. Apple Calendar import reads the calendars and date range you select.
+## Your data
 
-- `Sources/` contains SwiftUI screens, shared models, and persistence.
-- `Widgets/` contains WidgetKit timelines and views.
-- `Tests/` contains state and integration tests with synthetic data.
-- `Resources/AppIcon.icns` is the Flow T app icon.
+Tempo keeps records locally in Application Support. Backup and restore are available from the **Backup** menu. Apple Calendar import requests permission and copies selected events into Tempo. See [Data and privacy](docs/PRIVACY.md) for the storage and backup details.
+
+See the [changelog](CHANGELOG.md) for release history. For bugs, use [GitHub Issues](https://github.com/cywang06/tempo/issues) and include your macOS version, Tempo build, and the steps to reproduce. Use synthetic examples for logs or screenshots.

@@ -21,6 +21,13 @@ import Foundation
         let experiment = try plan("--tabs-experiment"), release = try plan("--release")
         assert(experiment["bundle_id"] != first["bundle_id"] && experiment["destination"] != first["destination"])
         assert(release["destination"] == "" && release["display_name"] == "Tempo", "Production is packaging only; no automatic installation")
-        print("PASS: QA build aliases reuse one managed identity, explicit experiment separation and production no-install policy")
+        let releaseQA = try plan("--release-qa")
+        assert(release["configuration"] == "Release" && releaseQA["configuration"] == "Release")
+        assert(first["configuration"] == "Debug")
+        assert(release["flags"] == "WIDGET_INLINE_ACTIONS", "Production includes inline actions without any QA flags")
+        assert(releaseQA.filter { $0.key != "configuration" } == first.filter { $0.key != "configuration" },
+               "Release QA must reuse the same isolated identity, data and App Group")
+        assert(experiment["flags"]?.contains("WIDGET_INLINE_ACTIONS") == false)
+        print("PASS: release inline actions, isolated Release QA, managed identity reuse and production no-install policy")
     }
 }

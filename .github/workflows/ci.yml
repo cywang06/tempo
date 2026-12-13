@@ -1,0 +1,32 @@
+name: macOS CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - run: ./build.sh --test
+      - name: Verify universal Release host and extension
+        run: |
+          set -euo pipefail
+          xcodebuild -project Tempo.xcodeproj -target Tempo -configuration Release \
+            CODE_SIGNING_ALLOWED=NO REGISTER_APP_WITH_LAUNCH_SERVICES=NO \
+            'ARCHS=arm64 x86_64' ONLY_ACTIVE_ARCH=NO \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) WIDGET_INLINE_ACTIONS' \
+            "CONFIGURATION_BUILD_DIR=$RUNNER_TEMP/tempo" "OBJROOT=$RUNNER_TEMP/tempo-objects" build
+          app="$RUNNER_TEMP/tempo/Tempo.app"
+          widget="$app/Contents/PlugIns/TempoWidgets.appex"
+          lipo "$app/Contents/MacOS/Tempo" -verify_arch arm64 x86_64
+          lipo "$widget/Contents/MacOS/TempoWidgets" -verify_arch arm64 x86_64

@@ -48,7 +48,12 @@ import Combine
         guard let directory = WidgetSnapshot.container(role: "command-host") else {
             throw StorageErrorForWidgetCommand.unavailable
         }
-        return WidgetCommandCoordinator(todos: todos, dashboard: dashboard, directory: directory, publish: { [todos] in
+        #if WIDGET_FOCUS_ACTIONS
+        let widgetDashboard: DashboardStore? = dashboard
+        #else
+        let widgetDashboard: DashboardStore? = nil
+        #endif
+        return WidgetCommandCoordinator(todos: todos, dashboard: widgetDashboard, directory: directory, publish: { [todos] in
             try todos.publishCommittedWidgets()
         })
     }

@@ -81,7 +81,6 @@ private struct TempoWidgetView: View {
     var isHub = false
     var widgetSlotID: String? = nil
     var slotIssue: String? = nil
-    var selectionAvailable = true
     @Environment(\.widgetFamily) private var family
     @Environment(\.colorScheme) private var appearance
     @Environment(\.widgetRenderingMode) private var rendering
@@ -94,16 +93,23 @@ private struct TempoWidgetView: View {
         route.url(scheme: Bundle.main.object(forInfoDictionaryKey: "TempoWidgetScheme") as? String ?? "tempo")!
     }
 
-    private var hasInlineControls: Bool {
-        #if WIDGET_HUB_TABS_QA
+    private var hasInlineTodoControls: Bool {
+        #if WIDGET_INLINE_ACTIONS && compiler(>=6.0)
+        if #available(macOS 26.0, *) { return true }
+        #endif
+        return false
+    }
+
+    private var hasInlineFocusControls: Bool {
+        #if WIDGET_INLINE_ACTIONS && WIDGET_FOCUS_ACTIONS && compiler(>=6.0)
         if #available(macOS 26.0, *) { return true }
         #endif
         return false
     }
 
     private var commandState: Result<WidgetCommandStatus?, Error> {
-        #if WIDGET_HUB_TABS_QA
-        guard let directory = WidgetSnapshot.container(role: "command-view") else { return .success(nil) }
+        #if WIDGET_INLINE_ACTIONS && compiler(>=6.0)
+        guard hasInlineTodoControls, let directory = WidgetSnapshot.container(role: "command-view") else { return .success(nil) }
         return Result { try WidgetCommandJournal(directory: directory).read() }
         #else
         return .success(nil)
@@ -131,16 +137,15 @@ private struct TempoWidgetView: View {
                     .font(.system(size: 11, design: .serif)).foregroundStyle(muted)
             }
             .lineLimit(1)
-            if isHub { hubTabs(widgetSlotID) }
-            if let slotIssue {
-                Text("Widget setup").font(.system(size: 23, design: .serif))
-                Text(slotIssue).font(.caption).foregroundStyle(muted)
-            } else if !selectionAvailable {
-                Text("Perspective unavailable").font(.system(size: 23, design: .serif))
-                Text("The saved selection could not be read. Try the tab again.").font(.caption).foregroundStyle(muted)
-            } else {
-                content
+            if isHub {
+                if let slotIssue {
+                    Text(slotIssue).font(.caption2).foregroundStyle(muted).lineLimit(1)
+                        .accessibilityHint("Choose a unique slot in Edit Widget to use the tabs.")
+                } else if let widgetSlotID {
+                    hubTabs(widgetSlotID)
+                }
             }
+            content
             Spacer(minLength: 0)
         }
         .foregroundStyle(ink)
@@ -150,14 +155,14 @@ private struct TempoWidgetView: View {
         }
         // Keep navigation explicit on interactive surfaces. A second tap during a
         // timeline refresh must not fall through to a full-widget project link.
-        .widgetURL(hasInlineControls && perspective != .now ? nil : url(perspective.route))
+        .widgetURL((perspective == .todo && hasInlineTodoControls) || (perspective == .time && hasInlineFocusControls) ? nil : url(perspective.route))
     }
 
     @ViewBuilder private var content: some View {
         switch commandState {
         case .success(let status?):
             Text(status.message).font(.caption).foregroundStyle(muted)
-            #if WIDGET_HUB_TABS_QA
+            #if WIDGET_INLINE_ACTIONS && compiler(>=6.0)
             if #available(macOS 26.0, *) {
                 Button(status.phase == .rejected ? "Refresh" : "Retry", intent: RetryTempoWidgetIntent())
                     .buttonStyle(.plain).foregroundStyle(accent)
@@ -183,17 +188,17 @@ private struct TempoWidgetView: View {
         }
     }
 
-    private func hubTabs(_ slotID: String?) -> some View {
+    private func hubTabs(_ slotID: String) -> some View {
         HStack(spacing: 3) {
             ForEach([HubPerspective.now, .todo, .time], id: \.rawValue) { mode in
-                Button(intent: SetWidgetSlotPerspective(mode, slotID: slotID ?? "")) {
+                Button(intent: SetWidgetSlotPerspective(mode, slotID: slotID)) {
                     Text(mode.rawValue.uppercased()).font(.system(size: 10, weight: .semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 5)
-                        .background(selectionAvailable && perspective.rawValue == mode.rawValue ? accent.opacity(0.17) : .clear,
+                        .background(perspective.rawValue == mode.rawValue ? accent.opacity(0.17) : .clear,
                                     in: RoundedRectangle(cornerRadius: 6))
-                }.buttonStyle(.plain).disabled(slotID == nil || slotIssue != nil)
+                }.buttonStyle(.plain)
                     .accessibilityLabel("Show \(mode.rawValue.uppercased())")
-                    .accessibilityValue(selectionAvailable && perspective.rawValue == mode.rawValue ? "Selected" : "")
+                    .accessibilityValue(perspective.rawValue == mode.rawValue ? "Selected" : "")
             }
         }
     }
@@ -303,7 +308,7 @@ private struct TempoWidgetView: View {
     }
 
     private func todo(_ snapshot: WidgetSnapshot) -> some View {
-        let rows = snapshot.todoRows(large: large, interactive: hasInlineControls)
+        let rows = snapshot.todoRows(large: large, interactive: hasInlineTodoControls)
         return VStack(alignment: .leading, spacing: large ? 6 : 4) {
             if rows.isEmpty {
                 Text("Room to breathe").font(.system(size: large ? 24 : 20, design: .serif))
@@ -312,7 +317,7 @@ private struct TempoWidgetView: View {
             ForEach(rows) { row in
                 let task = row.task
                 HStack(spacing: 8) {
-                    #if WIDGET_HUB_TABS_QA
+                    #if WIDGET_INLINE_ACTIONS && compiler(>=6.0)
                     if #available(macOS 26.0, *) {
                         Button(intent: SetTodoCompletedIntent(id: task.id, completed: !row.completed, token: task.completionToken)) {
                             Image(systemName: row.completed ? "checkmark.circle.fill" : "circle")
@@ -360,21 +365,21 @@ private struct TempoWidgetView: View {
     private func time(_ snapshot: WidgetSnapshot) -> some View {
         let summary = snapshot.time
         return VStack(alignment: .leading, spacing: large ? 10 : 5) {
-            #if WIDGET_HUB_TABS_QA
+            #if WIDGET_INLINE_ACTIONS && WIDGET_FOCUS_ACTIONS && compiler(>=6.0)
             if #available(macOS 26.0, *) { focusControls(summary) }
             #endif
             if let focus = summary.focus {
                 if large {
-                    let title = Text(focus.title).font(.system(size: 20, weight: .medium, design: .serif)).lineLimit(1)
-                    if hasInlineControls { title } else { Link(destination: url(.focus)) { title } }
+                    Text(focus.title).font(.system(size: 20, weight: .medium, design: .serif)).lineLimit(1)
                 }
                 focusStatus(focus)
-            } else if !hasInlineControls {
+            }
+            if !hasInlineFocusControls {
                 Link("Open Focus Timer", destination: url(.focus))
                     .font(.system(size: large ? 20 : 16, design: .serif)).lineLimit(1)
             }
             if snapshot.day == entry.day {
-                let actual = hasInlineControls && summary.actual < 60 ? focusClock(summary.actual) : duration(summary.actual)
+                let actual = hasInlineFocusControls && summary.actual < 60 ? focusClock(summary.actual) : duration(summary.actual)
                 Text(actual + " Actual today")
                     .font(.system(size: large ? 20 : 16, design: .serif)).lineLimit(1)
                 if large {
@@ -411,7 +416,7 @@ private struct TempoWidgetView: View {
         }
     }
 
-    #if WIDGET_HUB_TABS_QA
+    #if WIDGET_INLINE_ACTIONS && WIDGET_FOCUS_ACTIONS && compiler(>=6.0)
     @available(macOS 26.0, *)
     private func focusControls(_ summary: WidgetSnapshot.TimeSummary) -> some View {
         HStack(spacing: 8) {
@@ -577,25 +582,24 @@ private struct HubEntry: TimelineEntry {
     let perspective: Perspective
     var slotID: String? = nil
     var slotIssue: String? = nil
-    var selectionAvailable = true
     var date: Date { entry.date }
 }
 private struct HubProvider: AppIntentTimelineProvider {
     private func selection(_ configuration: TempoHubConfiguration, preview: Bool) async -> (HubTabMode?, String?) {
         guard let id = configuration.slot?.id, WidgetSlotID(id) != nil else {
-            return (nil, "Edit Widget once and choose an unused Widget slot. Each copy needs a different slot.")
+            return (nil, "Choose slot in Edit Widget")
         }
         do {
             if !preview, try await WidgetSlotID.collides(id, configuredIDs: configuredSlotIDs()) {
-                return (nil, "This slot is used by another copy. Choose a different slot in Edit Widget; tabs are paused to avoid linked changes.")
+                return (nil, "Slot in use. Choose another in Edit Widget.")
             }
             return (try WidgetSlotSelection(directory: WidgetSnapshot.container(role: "slot-provider"))
                 .mode(for: id, initial: HubTabMode(rawValue: configuration.perspective.rawValue)!), nil)
-        } catch { return (nil, "The slot could not be checked. Retry after WidgetKit refreshes.") }
+        } catch { return (nil, "Slot unavailable. Try Edit Widget again.") }
     }
     func placeholder(in context: Context) -> HubEntry {
         HubEntry(entry: TempoProvider(perspective: .now).placeholder(in: context), perspective: .now,
-                 slotIssue: "Choose a unique slot in Edit Widget.")
+                 slotIssue: "Choose slot in Edit Widget")
     }
     func snapshot(for configuration: TempoHubConfiguration, in context: Context) async -> HubEntry {
         let (mode, issue) = await selection(configuration, preview: context.isPreview)
@@ -603,7 +607,7 @@ private struct HubProvider: AppIntentTimelineProvider {
         return await withCheckedContinuation { continuation in
             TempoProvider(perspective: perspective).getSnapshot(in: context) {
                 continuation.resume(returning: HubEntry(entry: $0, perspective: perspective,
-                    slotID: configuration.slot?.id, slotIssue: issue, selectionAvailable: mode != nil))
+                    slotID: configuration.slot?.id, slotIssue: issue))
             }
         }
     }
@@ -618,7 +622,7 @@ private struct HubProvider: AppIntentTimelineProvider {
             TempoProvider(perspective: perspective).getTimeline(in: context) { timeline in
                 continuation.resume(returning: Timeline(entries: timeline.entries.map {
                     HubEntry(entry: $0, perspective: perspective, slotID: configuration.slot?.id,
-                             slotIssue: issue, selectionAvailable: mode != nil)
+                             slotIssue: issue)
                 }, policy: timeline.policy))
             }
         }
@@ -629,8 +633,7 @@ private struct TempoHubWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "tempo.hub", intent: TempoHubConfiguration.self, provider: HubProvider()) {
             TempoWidgetView(entry: $0.entry, perspective: $0.perspective,
-                            isHub: true, widgetSlotID: $0.slotID, slotIssue: $0.slotIssue,
-                            selectionAvailable: $0.selectionAvailable)
+                            isHub: true, widgetSlotID: $0.slotID, slotIssue: $0.slotIssue)
         }
         #if WIDGET_HUB_TABS_QA
         .configurationDisplayName("Tempo Widget QA · Hub")

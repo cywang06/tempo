@@ -1,9 +1,9 @@
-#if WIDGET_HUB_TABS_QA && compiler(>=6.0)
+#if WIDGET_INLINE_ACTIONS && compiler(>=6.0)
 import Foundation
 import AppIntents
 import WidgetKit
 import OSLog
-#if !TEMPO_WIDGET_EXTENSION
+#if WIDGET_FOCUS_ACTIONS && WIDGET_HUB_TABS_QA && !TEMPO_WIDGET_EXTENSION
 import AppKit
 #endif
 
@@ -54,6 +54,7 @@ struct RetryTempoWidgetIntent: AppIntent {
     }
 }
 
+#if WIDGET_FOCUS_ACTIONS
 @available(macOS 26.0, *)
 enum WidgetFocusAction: String, AppEnum {
     case start, pause, resume, finish
@@ -81,13 +82,16 @@ struct ControlTempoFocusIntent: AppIntent {
         let command = WidgetCommand(action: WidgetCommand.Action(rawValue: action.rawValue)!, target: sessionID,
                                     expectedToken: token.isEmpty ? nil : token)
         try TempoDomain.shared.widgetCoordinator().execute(command)
+        #if WIDGET_HUB_TABS_QA
         let visibleWindows = NSApp?.windows.filter { $0.isVisible && $0.canBecomeMain }.count ?? 0
         WidgetSnapshot.logger.notice("QA Focus action=\(action.rawValue, privacy: .public) committed visibleMainWindows=\(visibleWindows, privacy: .public)")
+        #endif
         #else
         throw StorageErrorForWidgetCommand.executionTarget
         #endif
         return .result()
     }
 }
+#endif
 
 #endif

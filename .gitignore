@@ -49,3 +49,9 @@ records.previous.json
 # Tempo backup exports
 Tempo-backup.json
 *-backup.json
+
+# Recovery and widget data
+records-unreadable-*.json
+tempo-widget-v1.json
+tempo-widget-command.json
+*.log

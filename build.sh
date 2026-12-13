@@ -23,7 +23,8 @@ xattr -cr "$SIGN_DIR/Tempo.app"
 codesign --force --sign - "$SIGN_DIR/Tempo.app"
 codesign --verify --deep --strict "$SIGN_DIR/Tempo.app"
 mkdir -p outputs
-ARCHIVE="outputs/Tempo-v0.6.2-build-$(uuidgen).zip"
+VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+ARCHIVE="outputs/Tempo-v$VERSION-local-build-$(uuidgen).zip"
 (set -o noclobber; : > "$ARCHIVE")
 ditto --norsrc --noextattr -c -k --keepParent "$SIGN_DIR/Tempo.app" "$ARCHIVE"
 printf 'Created archive %s\n' "$ARCHIVE"

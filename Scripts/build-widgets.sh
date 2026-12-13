@@ -18,7 +18,7 @@ if [[ -n "$qa_destination" ]]; then
 
 fi
 
-if [[ -n "${TEMPO_WIDGET_TEAM:-}" || -n "${TEMPO_WIDGET_SIGN_IDENTITY:-}" || "$mode" == --release ]]; then
+if [[ -n "${TEMPO_WIDGET_TEAM:-}" || -n "${TEMPO_WIDGET_SIGN_IDENTITY:-}" || "$qa_configuration" == Release ]]; then
   : "${TEMPO_WIDGET_TEAM:?Set the Apple developer team identifier}"
   : "${TEMPO_WIDGET_SIGN_IDENTITY:?Set an installed Apple signing identity}"
   if [[ ! "$TEMPO_WIDGET_TEAM" =~ ^[A-Z0-9]{10}$ ]]; then
@@ -36,9 +36,7 @@ fi
 # Keep signed products outside the synced workspace until signing completes.
 sign_dir=$(mktemp -d "${TMPDIR:-/tmp}/tempo-widgets.XXXXXX")
 trap 'rm -rf "$sign_dir"' EXIT
-configuration=Debug
-if [[ "$mode" == --release ]]; then configuration=Release; fi
-xcodebuild -project Tempo.xcodeproj -target Tempo -configuration "$configuration" \
+xcodebuild -project Tempo.xcodeproj -target Tempo -configuration "$qa_configuration" \
   "CONFIGURATION_BUILD_DIR=$sign_dir" "SYMROOT=$sign_dir/products" "OBJROOT=$build_dir/intermediates" "${settings[@]}" REGISTER_APP_WITH_LAUNCH_SERVICES=NO build
 
 app="$sign_dir/Tempo.app"
@@ -82,7 +80,8 @@ if [[ -n "${TEMPO_WIDGET_TEAM:-}" ]]; then
   done
 fi
 test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$extension/Contents/Info.plist")" = com.apple.widgetkit-extension
-archive="outputs/Tempo-v0.8-${mode#--}-$(uuidgen).zip"
+version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
+archive="outputs/Tempo-v$version-${mode#--}-local-$(uuidgen).zip"
 mkdir -p outputs
 (set -o noclobber; : > "$archive")
 ditto --norsrc --noextattr -c -k --keepParent "$app" "$archive"
